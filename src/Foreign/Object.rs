@@ -28,25 +28,17 @@ pub fn Foreign_Object_runST(action: crate::UnknownType) -> Rc<Object> {
 }
 
 pub fn Foreign_Object__lookup() -> crate::UnknownType {
-    // The current generated ABI curries Fn4 as four Value functions.
+    // The generated ABI unrolls the Fn4 application and dispatches statically:
+    // a plain function avoids rebuilding a curried closure chain per lookup.
     // This native map reads own entries; it does not emulate JS prototypes.
-    purust_object_function(move |nothing| {
-        purust_object_function(move |just| {
-            let nothing = nothing.clone();
-            purust_object_function(move |key| {
-                let nothing = nothing.clone();
-                let just = just.clone();
-                let key = key.unwrap_string();
-                purust_object_function(move |object| {
-                    // get clones the payload and releases the lock before just.
-                    match object.unwrap_class::<Rc<Object>>().get(&key) {
-                        Some(value) => just.unwrap_func1()(value),
-                        None => nothing.clone(),
-                    }
-                })
-            })
-        })
-    })
+    crate::Value::Func4(purust_core::Func4::Static(|nothing, just, key, object| {
+        let key = key.unwrap_string();
+        // get clones the payload and releases the lock before just.
+        match object.unwrap_class::<Rc<Object>>().get(&key) {
+            Some(value) => just.unwrap_func1()(value),
+            None => nothing,
+        }
+    }))
 }
 
 pub fn Foreign_Object__mapWithKey() -> crate::UnknownType {
