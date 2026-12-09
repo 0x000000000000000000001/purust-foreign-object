@@ -42,8 +42,8 @@ pub fn Foreign_Object__lookup() -> crate::UnknownType {
     // This native map reads own entries; it does not emulate JS prototypes.
     crate::Value::Func4(purust_core::Func4::Static(|nothing, just, key, object| {
         let obj = object.unwrap_class::<Rc<Object>>();
-        let found = if let crate::Value::String(ref k) = key.resolve() {
-            obj.get(k.as_str())
+        let found = if let Some(k) = key.as_str() {
+            obj.get(k)
         } else {
             let k = key.into_string();
             obj.get(k.as_str())
